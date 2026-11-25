@@ -67,11 +67,13 @@ targets=(bacon updatepackage)
 cmd=$(printf '%q ' "${wrap[@]}" build/soong/soong_ui.bash --make-mode "${targets[@]}" -j"$jobs")
 script -q -e -c "$cmd" "out/arfox-build-$stamp.log"
 
+shipped=()
 ship() {
   local src=$1 name=$2
   [[ -f $src ]] || { echo "missing artifact: $src" >&2; exit 1; }
-  cp "$src" "$ROOT/$name"
+  mv "$src" "$ROOT/$name"
   sha256sum "$ROOT/$name" > "$ROOT/$name.sha256sum"
+  shipped+=("$ROOT/$name" "$ROOT/$name.sha256sum")
 }
 
 if (( ota_only )); then
@@ -90,4 +92,6 @@ else
   [[ -f $fb ]] || { echo "no fastboot zip in $outdir" >&2; exit 1; }
   ship "$fb" "$ver-fastboot.zip"
 fi
-echo "artifacts: $ROOT/$ver*.zip"
+echo "artifacts:"
+printf '  %s\n' "${shipped[@]}"
+echo "build log: $ROOT/out/arfox-build-$stamp.log"
