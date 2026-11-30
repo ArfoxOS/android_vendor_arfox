@@ -37,7 +37,16 @@ LINEAGE_VERSION := $(PRODUCT_VERSION_MAJOR).$(PRODUCT_VERSION_MINOR)-$(LINEAGE_V
 # Display version
 LINEAGE_DISPLAY_VERSION := $(PRODUCT_VERSION_MAJOR)-$(LINEAGE_VERSION_SUFFIX)
 
-# ArfoxOS version properties
+# ArfoxOS version / updater properties
+ARFOX_VERSION := 3.0
+ARFOX_BUILD_DATE := $(shell date -u +%s)
+ARFOX_DEVICE := $(if $(LINEAGE_BUILD),$(LINEAGE_BUILD),$(TARGET_DEVICE))
+ARFOX_OTA_URI := https://raw.githubusercontent.com/ArfoxOS/android_vendor_Arfox-OTA/17/devices/{device}.json
+
 PRODUCT_PRODUCT_PROPERTIES += \
-    ro.arfox.version=3.0-$(LINEAGE_VERSION_SUFFIX) \
-    ro.arfox.build.version=3.0
+    ro.arfox.version=$(ARFOX_VERSION)-$(LINEAGE_VERSION_SUFFIX) \
+    ro.arfox.build.version=$(ARFOX_VERSION) \
+    ro.arfox.build.date=$(ARFOX_BUILD_DATE) \
+    ro.arfox.build.type=$(LINEAGE_BUILDTYPE) \
+    ro.arfox.device=$(ARFOX_DEVICE) \
+    arfox.updater.uri=$(ARFOX_OTA_URI)
