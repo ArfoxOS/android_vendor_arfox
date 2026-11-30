@@ -57,6 +57,7 @@ mkdir -p out
 device=$(get_build_var LINEAGE_BUILD 2>/dev/null || :)
 buildtype=$(get_build_var LINEAGE_BUILDTYPE 2>/dev/null || :)
 device=${device:-${product#lineage_}}
+sdk=$(get_build_var PLATFORM_SDK_VERSION 2>/dev/null || echo 37)
 outdir=out/target/product/$device
 suffix=
 [[ $buildtype ]] && suffix=-$buildtype
@@ -76,10 +77,45 @@ ship() {
   shipped+=("$ROOT/$name" "$ROOT/$name.sha256sum")
 }
 
+write_ota_json() {
+  local zip=$1 name=$2 type=$3 version=$4 sdk=$5 out=$ROOT/ota/devices/$device.json
+  mkdir -p "$(dirname "$out")"
+  python3 - "$out" "$name" "$zip" "$type" "$version" "$sdk" <<'PY'
+import json, os, sys
+out, name, zip_path, build_type, version, sdk = sys.argv[1:7]
+with open(zip_path + '.sha256sum') as f:
+    sha256 = f.read().split()[0]
+entry = {
+    "datetime": int(os.path.getmtime(zip_path)),
+    "files": [{
+        "filename": name,
+        "url": "",
+        "sha256": sha256,
+        "size": os.path.getsize(zip_path),
+        "os_sdk_level": int(sdk),
+    }],
+    "type": build_type,
+    "version": version,
+}
+builds = []
+if os.path.exists(out):
+    try:
+        with open(out) as f:
+            builds = [b for b in json.load(f) if b.get("files", [{}])[0].get("filename") != name]
+    except (ValueError, IndexError):
+        builds = []
+with open(out, "w") as f:
+    json.dump([entry] + builds, f, indent=2)
+    f.write("\n")
+PY
+  echo "ota metadata: $out"
+}
+
 if (( ota_only )); then
   rom=$(find "$outdir" -maxdepth 1 -name 'lineage-*.zip' -printf '%T@ %p\n' | sort -nr | sed -n '1p' | cut -d' ' -f2-)
   [[ -f $rom ]] || { echo "no bacon zip in $outdir" >&2; exit 1; }
   ship "$rom" "$ver.zip"
+  write_ota_json "$ROOT/$ver.zip" "$ver.zip" "${buildtype:-RELEASE}" "${ver#ArfoxOS-}" "$sdk"
 elif (( fastboot_only )); then
   fb=$(find "$outdir" -maxdepth 1 -name '*-img.zip' -printf '%T@ %p\n' | sort -nr | sed -n '1p' | cut -d' ' -f2-)
   [[ -f $fb ]] || { echo "no updatepackage zip in $outdir" >&2; exit 1; }
@@ -88,6 +124,7 @@ else
   rom=$(find "$outdir" -maxdepth 1 -name 'lineage-*.zip' -printf '%T@ %p\n' | sort -nr | sed -n '1p' | cut -d' ' -f2-)
   [[ -f $rom ]] || { echo "missing ROM zip in $outdir" >&2; exit 1; }
   ship "$rom" "$ver.zip"
+  write_ota_json "$ROOT/$ver.zip" "$ver.zip" "${buildtype:-RELEASE}" "${ver#ArfoxOS-}" "$sdk"
   fb=$(find "$outdir" -maxdepth 1 -name '*-img.zip' -printf '%T@ %p\n' | sort -nr | sed -n '1p' | cut -d' ' -f2-)
   [[ -f $fb ]] || { echo "no fastboot zip in $outdir" >&2; exit 1; }
   ship "$fb" "$ver-fastboot.zip"
