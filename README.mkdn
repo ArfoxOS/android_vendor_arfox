@@ -1,5 +1,11 @@
-LineageOS
-===========
+ArfoxOS vendor
+==============
+
+Artwork credits
+---------------
+
+- Default wallpaper (`overlay/common/frameworks/base/core/res/res/drawable-*/default_wallpaper.png`) by **ThatJoshGuy** — https://thatjoshguy.me/.
+
 
 Getting started
 ---------------
