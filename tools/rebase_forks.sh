@@ -13,6 +13,7 @@ FORKS=(
   'frameworks/base|LineageOS/android_frameworks_base|lineage-24.0'
   'packages/apps/Settings|LineageOS/android_packages_apps_Settings|lineage-24.0'
   'packages/apps/SetupWizard|LineageOS/android_packages_apps_SetupWizard|lineage-24.0'
+  'packages/apps/Updater|LineageOS/android_packages_apps_Updater|lineage-24.0'
   'bootable/recovery|LineageOS/android_bootable_recovery|lineage-24.0'
 )
 
