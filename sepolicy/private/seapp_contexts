@@ -1,0 +1,2 @@
+# ArfoxOS updater (renamed from org.lineageos.updater)
+user=_app isPrivApp=true seinfo=platform name=org.arfoxos.updater domain=updater_app type=app_data_file levelFrom=user

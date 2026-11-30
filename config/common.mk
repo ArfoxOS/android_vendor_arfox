@@ -8,7 +8,10 @@ PRODUCT_SOURCE_ROOT_DIRS += -prebuilts/misc/protobuf_vendorcompat
 # Allow vendor prebuilt repos to exclude themselves from bp scanning
 -include $(sort $(wildcard vendor/*/*/exclude-bp.mk))
 
-PRODUCT_BRAND ?= LineageOS
+PRODUCT_BRAND ?= ArfoxOS
+
+# ArfoxOS updater sepolicy (renamed package)
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/arfox/sepolicy/private
 
 ifeq ($(PRODUCT_GMS_CLIENTID_BASE),)
 PRODUCT_PRODUCT_PROPERTIES += \
