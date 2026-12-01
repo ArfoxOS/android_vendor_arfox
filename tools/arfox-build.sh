@@ -72,6 +72,7 @@ shipped=()
 ship() {
   local src=$1 name=$2
   [[ -f $src ]] || { echo "missing artifact: $src" >&2; exit 1; }
+  rm -f "$ROOT/$name"
   mv "$src" "$ROOT/$name"
   sha256sum "$ROOT/$name" > "$ROOT/$name.sha256sum"
   shipped+=("$ROOT/$name" "$ROOT/$name.sha256sum")
@@ -126,8 +127,11 @@ else
   ship "$rom" "$ver.zip"
   write_ota_json "$ROOT/$ver.zip" "$ver.zip" "${buildtype:-RELEASE}" "${ver#ArfoxOS-}" "$sdk"
   fb=$(find "$outdir" -maxdepth 1 -name '*-img.zip' -printf '%T@ %p\n' | sort -nr | sed -n '1p' | cut -d' ' -f2-)
-  [[ -f $fb ]] || { echo "no fastboot zip in $outdir" >&2; exit 1; }
-  ship "$fb" "$ver-fastboot.zip"
+  if [[ -f $fb ]]; then
+    ship "$fb" "$ver-fastboot.zip"
+  else
+    echo "no fastboot zip in $outdir; skipping" >&2
+  fi
 fi
 echo "artifacts:"
 printf '  %s\n' "${shipped[@]}"
