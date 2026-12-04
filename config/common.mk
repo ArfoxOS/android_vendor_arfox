@@ -155,6 +155,7 @@ PRODUCT_PACKAGES += \
 endif
 
 PRODUCT_PACKAGES += \
+    ArfoxParts \
     LineageSettingsProvider \
     Updater
 
