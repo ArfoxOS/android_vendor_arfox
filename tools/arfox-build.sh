@@ -2,25 +2,24 @@
 set -Eeuo pipefail
 
 ROOT=$PWD
-usage='Usage: arfox-build.sh <product> [--soft] [--jobs N] [--variant NAME] [--ota-only|--fastboot-only] [--clean]'
+usage='Usage: arfox-build.sh <product> [--soft] [--jobs N] [--variant NAME] [--fastboot|--fastboot-only|--ota-only] [--clean]'
 [[ ${1:-} == -h || ${1:-} == --help ]] && { echo "$usage"; exit 0; }
 if (($# == 0)) || [[ $1 == -* ]]; then echo "$usage" >&2; exit 1; fi
 product=$1
 shift
 
-soft=0 ota_only=0 fastboot_only=0 clean=0 jobs= variant=userdebug
+soft=0 ota=1 fastboot=0 clean=0 jobs= variant=userdebug
 while (($#)); do
   case $1 in
     --jobs|--variant) [[ ${2:-} && $2 != -* ]] || { echo "$1 needs a value" >&2; exit 1; }; printf -v "${1#--}" %s "$2"; shift 2 ;;
     --soft) soft=1; shift ;;
-    --ota-only) ota_only=1; shift ;;
-    --fastboot-only) fastboot_only=1; shift ;;
+    --ota-only) ota=1 fastboot=0; shift ;;
+    --fastboot) fastboot=1; shift ;;
+    --fastboot-only) ota=0 fastboot=1; shift ;;
     --clean) clean=1; shift ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
-
-if (( ota_only && fastboot_only )); then echo "--ota-only and --fastboot-only are exclusive" >&2; exit 1; fi
 
 if (( clean )); then
   rm -f "$ROOT"/ArfoxOS-3.0-*.zip "$ROOT"/ArfoxOS-3.0-*.sha256sum out/arfox-build-*.log
@@ -62,9 +61,9 @@ outdir=out/target/product/$device
 suffix=
 [[ $buildtype ]] && suffix=-$buildtype
 ver=ArfoxOS-3.0-$(date +%Y%m%d)$suffix-$device
-targets=(bacon updatepackage)
-(( ota_only )) && targets=(bacon)
-(( fastboot_only )) && targets=(updatepackage)
+targets=()
+(( ota )) && targets+=(bacon)
+(( fastboot )) && targets+=(updatepackage)
 cmd=$(printf '%q ' "${wrap[@]}" build/soong/soong_ui.bash --make-mode "${targets[@]}" -j"$jobs")
 script -q -e -c "$cmd" "out/arfox-build-$stamp.log"
 
@@ -112,26 +111,16 @@ PY
   echo "ota metadata: $out"
 }
 
-if (( ota_only )); then
+if (( ota )); then
   rom=$(find "$outdir" -maxdepth 1 -name 'lineage-*.zip' -printf '%T@ %p\n' | sort -nr | sed -n '1p' | cut -d' ' -f2-)
   [[ -f $rom ]] || { echo "no bacon zip in $outdir" >&2; exit 1; }
   ship "$rom" "$ver.zip"
   write_ota_json "$ROOT/$ver.zip" "$ver.zip" "${buildtype:-RELEASE}" "${ver#ArfoxOS-}" "$sdk"
-elif (( fastboot_only )); then
+fi
+if (( fastboot )); then
   fb=$(find "$outdir" -maxdepth 1 -name '*-img.zip' -printf '%T@ %p\n' | sort -nr | sed -n '1p' | cut -d' ' -f2-)
   [[ -f $fb ]] || { echo "no updatepackage zip in $outdir" >&2; exit 1; }
   ship "$fb" "$ver-fastboot.zip"
-else
-  rom=$(find "$outdir" -maxdepth 1 -name 'lineage-*.zip' -printf '%T@ %p\n' | sort -nr | sed -n '1p' | cut -d' ' -f2-)
-  [[ -f $rom ]] || { echo "missing ROM zip in $outdir" >&2; exit 1; }
-  ship "$rom" "$ver.zip"
-  write_ota_json "$ROOT/$ver.zip" "$ver.zip" "${buildtype:-RELEASE}" "${ver#ArfoxOS-}" "$sdk"
-  fb=$(find "$outdir" -maxdepth 1 -name '*-img.zip' -printf '%T@ %p\n' | sort -nr | sed -n '1p' | cut -d' ' -f2-)
-  if [[ -f $fb ]]; then
-    ship "$fb" "$ver-fastboot.zip"
-  else
-    echo "no fastboot zip in $outdir; skipping" >&2
-  fi
 fi
 echo "artifacts:"
 printf '  %s\n' "${shipped[@]}"
