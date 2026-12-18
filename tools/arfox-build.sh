@@ -55,6 +55,7 @@ stamp=$(date +%Y%m%d-%H%M%S)
 mkdir -p out
 device=$(get_build_var LINEAGE_BUILD 2>/dev/null || :)
 buildtype=$(get_build_var LINEAGE_BUILDTYPE 2>/dev/null || :)
+[[ -f $ROOT/vendor/arfox-priv/keys/keys.mk ]] && buildtype=
 device=${device:-${product#lineage_}}
 sdk=$(get_build_var PLATFORM_SDK_VERSION 2>/dev/null || echo 37)
 outdir=out/target/product/$device
