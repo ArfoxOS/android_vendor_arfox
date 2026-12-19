@@ -61,7 +61,7 @@ sdk=$(get_build_var PLATFORM_SDK_VERSION 2>/dev/null || echo 37)
 outdir=out/target/product/$device
 suffix=
 [[ $buildtype ]] && suffix=-$buildtype
-ver=ArfoxOS-3.0-$(date +%Y%m%d)$suffix-$device
+ver=ArfoxOS-3.0-$(date -u +%Y%m%d)$suffix-$device
 targets=()
 (( ota )) && targets+=(bacon)
 (( fastboot )) && targets+=(updatepackage)
@@ -113,7 +113,7 @@ PY
 }
 
 if (( ota )); then
-  rom=$(find "$outdir" -maxdepth 1 -name 'lineage-*.zip' -printf '%T@ %p\n' | sort -nr | sed -n '1p' | cut -d' ' -f2-)
+  rom=$(find "$outdir" -maxdepth 1 -name 'ArfoxOS-*.zip' -printf '%T@ %p\n' | sort -nr | sed -n '1p' | cut -d' ' -f2-)
   [[ -f $rom ]] || { echo "no bacon zip in $outdir" >&2; exit 1; }
   ship "$rom" "$ver.zip"
   write_ota_json "$ROOT/$ver.zip" "$ver.zip" "${buildtype:-RELEASE}" "${ver#ArfoxOS-}" "$sdk"
