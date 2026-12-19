@@ -1,0 +1,4 @@
+allow uncrypt cache_file:lnk_file read;
+allow uncrypt metadata_file:dir search;
+allow uncrypt ota_metadata_file:dir rw_dir_perms;
+allow uncrypt ota_metadata_file:file create_file_perms;
