@@ -43,4 +43,12 @@
 
     <!-- Configuration to swipe to open glanceable hub -->
     <bool name="config_swipeToOpenGlanceableHub">true</bool>
+
+    <bool name="config_enableDesktopAudioTileDetailsView">true</bool>
+    <bool name="config_enableHideNotificationsShadeOnAllAppsKey">true</bool>
+    <bool name="config_enableInputRouting">true</bool>
+    <bool name="config_largeScreenPrivacyIndicator">true</bool>
+    <bool name="config_letterboxIsReachabilityEducationEnabled">true</bool>
+    <bool name="config_letterboxIsRestartDialogEnabled">true</bool>
+    <bool name="config_notificationShadeOnTopEnd">true</bool>
 </resources>
