@@ -11,6 +11,7 @@ FORKS=(
   'build/soong|LineageOS/android_build_soong|lineage-24.0'
   'vendor/arfox|LineageOS/android_vendor_lineage|lineage-24.0'
   'frameworks/base|LineageOS/android_frameworks_base|lineage-24.0'
+  'packages/apps/Launcher3|LineageOS/android_packages_apps_Launcher3|lineage-24.0'
   'packages/apps/Settings|LineageOS/android_packages_apps_Settings|lineage-24.0'
   'packages/apps/SetupWizard|LineageOS/android_packages_apps_SetupWizard|lineage-24.0'
   'packages/apps/Updater|LineageOS/android_packages_apps_Updater|lineage-24.0'
