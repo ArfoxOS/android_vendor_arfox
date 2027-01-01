@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-usage='Usage: publish_release.sh <zip> [--repo owner/repo] [--tag TAG] [--title TITLE] [--notes TEXT] [--notes-file FILE] [--type RELEASE] [--ota-repo owner/repo] [--ota-branch BRANCH] [--no-images] [--dry-run]'
+usage='Usage: publish_release.sh <zip> [--repo owner/repo] [--maintainer NAME] [--tag TAG] [--title TITLE] [--notes TEXT] [--notes-file FILE] [--type RELEASE] [--ota-repo owner/repo] [--ota-branch BRANCH] [--no-images] [--dry-run]'
 [[ ${1:-} == -h || ${1:-} == --help ]] && { echo "$usage"; exit 0; }
 if (($# == 0)) || [[ $1 == -* ]]; then echo "$usage" >&2; exit 1; fi
 
 zip=$(realpath "$1")
 shift
 
-repo= tag= title= notes= notes_file=
+repo= maintainer= tag= title= notes= notes_file=
 build_type=RELEASE
 ota_repo=ArfoxOS/android_vendor_Arfox-OTA
 ota_branch=17
@@ -17,7 +17,7 @@ include_images=1
 
 while (($#)); do
   case $1 in
-    --repo|--tag|--title|--notes|--notes-file|--ota-repo|--ota-branch)
+    --repo|--maintainer|--tag|--title|--notes|--notes-file|--ota-repo|--ota-branch)
       [[ ${2:-} && $2 != -* ]] || { echo "$1 needs a value" >&2; exit 1; }
       key=${1#--}
       key=${key//-/_}
@@ -97,12 +97,14 @@ if [[ -n $notes_file ]]; then
   [[ -f $notes_file ]] || { echo "notes file not found: $notes_file" >&2; exit 1; }
   notes=$(cat "$notes_file")
 elif [[ -z $notes ]]; then
+  maintainer_row=
+  [[ -n $maintainer ]] && maintainer_row="| Maintainer | $maintainer |"$'\n'
   notes=$(cat <<EOF
 ## Build Info
 | Field | Value |
 | --- | --- |
 | Device | \`$codename\` |
-| Version | ArfoxOS $rom_ver (Android 17, API $sdk) |
+${maintainer_row}| Version | ArfoxOS $rom_ver (Android 17, API $sdk) |
 | Security Patch | ${spl:-unknown} |
 | File | \`$filename\` ($size_gb) |
 | SHA-256 | \`$sha256\` |
@@ -110,10 +112,30 @@ EOF
 )
 fi
 
-ota_json=$(python3 - "$filename" "$download_url" "$sha256" "$size" "$sdk" "$timestamp" "$build_type" "${filename%.zip}" "$ota_repo" "$ota_branch" "$codename" <<'PY'
+ota_json=$(python3 - "$filename" "$download_url" "$sha256" "$size" "$sdk" "$timestamp" "$build_type" "${filename%.zip}" "$maintainer" "$ota_repo" "$ota_branch" "$codename" <<'PY'
 import base64, json, subprocess, sys
 
-filename, url, sha256, size, sdk, timestamp, build_type, full_ver, ota_repo, ota_branch, codename = sys.argv[1:12]
+filename, url, sha256, size, sdk, timestamp, build_type, full_ver, maintainer, ota_repo, ota_branch, codename = sys.argv[1:13]
+
+existing = []
+prev_maintainer = ""
+p = subprocess.run(
+    ["gh", "api", f"repos/{ota_repo}/contents/devices/{codename}.json?ref={ota_branch}", "--jq", ".content"],
+    capture_output=True, text=True
+)
+if p.returncode == 0 and p.stdout.strip():
+    try:
+        decoded = base64.b64decode(p.stdout.strip()).decode()
+        parsed = json.loads(decoded)
+        if parsed and isinstance(parsed[0], dict):
+            prev_maintainer = parsed[0].get("maintainer", "")
+        existing = [
+            b for b in parsed
+            if b.get("files", [{}])[0].get("filename") != filename
+        ]
+    except Exception:
+        existing = []
+
 entry = {
     "datetime": int(timestamp),
     "files": [{
@@ -126,21 +148,9 @@ entry = {
     "type": build_type,
     "version": full_ver.removeprefix("ArfoxOS-"),
 }
-
-existing = []
-p = subprocess.run(
-    ["gh", "api", f"repos/{ota_repo}/contents/devices/{codename}.json?ref={ota_branch}", "--jq", ".content"],
-    capture_output=True, text=True
-)
-if p.returncode == 0 and p.stdout.strip():
-    try:
-        decoded = base64.b64decode(p.stdout.strip()).decode()
-        existing = [
-            b for b in json.loads(decoded)
-            if b.get("files", [{}])[0].get("filename") != filename
-        ]
-    except Exception:
-        existing = []
+final_maintainer = maintainer or prev_maintainer
+if final_maintainer:
+    entry["maintainer"] = final_maintainer
 
 print(json.dumps([entry] + existing, indent=2))
 PY
