@@ -305,7 +305,11 @@ PRODUCT_EXTRA_RECOVERY_KEYS += \
 include vendor/arfox/config/version.mk
 include vendor/arfox/bootanimation/bootanimation.mk
 
--include vendor/arfox-priv/keys/keys.mk
+ifneq ($(wildcard vendor/arfox-priv/keys/keys.mk),)
+    include vendor/arfox-priv/keys/keys.mk
+else ifneq ($(wildcard vendor/lineage-priv/keys/keys.mk),)
+    include vendor/lineage-priv/keys/keys.mk
+endif
 
 -include $(WORKSPACE)/build_env/image-auto-bits.mk
 -include vendor/arfox/config/partner_gms.mk

@@ -29,7 +29,7 @@ ifeq ($(LINEAGE_BUILDTYPE), UNOFFICIAL)
     endif
 endif
 
-ifneq ($(wildcard vendor/arfox-priv/keys/keys.mk),)
+ifneq ($(wildcard vendor/arfox-priv/keys/keys.mk vendor/lineage-priv/keys/keys.mk),)
     LINEAGE_VERSION_SUFFIX := $(LINEAGE_BUILD_DATE)$(LINEAGE_EXTRAVERSION)-$(LINEAGE_BUILD)
 else
     LINEAGE_VERSION_SUFFIX := $(LINEAGE_BUILD_DATE)-$(LINEAGE_BUILDTYPE)$(LINEAGE_EXTRAVERSION)-$(LINEAGE_BUILD)
